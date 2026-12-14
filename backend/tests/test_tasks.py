@@ -20,6 +20,18 @@ def test_get_single_and_list(client, make):
     assert client.get(f"/api/tasks/{a['id']}").json()["title"] == "a"
     assert {t["id"] for t in client.get("/api/tasks").json()["items"]} == {a["id"], b["id"]}
 
+def test_list_serializes_task_fields_in_camel_case(client, make):
+    created = make(title="dated task", dueDate="2030-04-15")
+    listed = client.get("/api/tasks").json()["items"][0]
+
+    assert listed["id"] == created["id"]
+    assert listed["dueDate"] == "2030-04-15"
+    assert listed["createdAt"] == created["createdAt"]
+    assert listed["updatedAt"] == created["updatedAt"]
+    assert "due_date" not in listed
+    assert "created_at" not in listed
+    assert "updated_at" not in listed
+
 
 def test_patch_updates_fields_and_timestamp(client, make):
     t = make(dueDate="2030-01-01", description="x")
