@@ -295,3 +295,10 @@ npm run build
 - Set a unique `TASK_SECRET_KEY` and correct `CORS_ORIGINS`; never deploy with the development fallback secret.
 - **Database support:** this branch is production-containerized with persistent SQLite, but does not yet include a PostgreSQL driver/adapter or Alembic migrations. PostgreSQL migration remains a follow-up before multi-instance/high-write deployment. Do not set a PostgreSQL `DATABASE_URL`; the current backend deliberately rejects it rather than silently misbehaving.
 - The 10,000-task test remains an opt-in integration benchmark. Run it with `pytest -m slow -s`; timings depend on hardware and are not treated as universal performance guarantees.
+
+### Dashboard and authentication UX
+
+- The dashboard summary shows total, done, pending, in-progress and to-do counts, plus an overall completion bar. Counts are calculated for the signed-in user's complete task list, not just the current page.
+- Search is debounced and cancels stale page requests; pagination uses the total returned for the active search/filter combination.
+- Registration validates email format and requires a password of 8–128 characters containing at least one letter and one number. The API enforces the same registration rules.
+- Login validates the email format and accepts the existing account password without applying the new-registration complexity rule.
