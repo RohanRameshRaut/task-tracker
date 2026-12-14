@@ -21,7 +21,6 @@ export function TaskCard({ task, onStatus, onEdit, onDelete }: Props) {
           <span className={`badge badge-${task.priority}`}>{PRIORITY_LABEL[task.priority]} priority</span>
         </div>
         {task.description && <p className="card-desc">{task.description}</p>}
-        {due && <span className={`due due-${due.tone}`}>{due.label}</span>}
       </div>
 
       <div className="card-actions">
@@ -43,6 +42,7 @@ export function TaskCard({ task, onStatus, onEdit, onDelete }: Props) {
           <button type="button" className="link danger" onClick={() => onDelete(task)}>Delete</button>
         </div>
       </div>
+      {due && <div className="card-footer"><span className="due-icon" aria-hidden="true">◷</span><span className={`due due-${due.tone}`} aria-label={`Due date: ${due.label}`}>{due.label}</span></div>}
     </li>
   );
 }
