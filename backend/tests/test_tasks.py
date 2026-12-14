@@ -135,3 +135,27 @@ def test_data_survives_app_restart(db_path):
     got = second.get(f"/api/tasks/{created['id']}").json()
     assert got["title"] == "persist me" and got["status"] == "done" and got["priority"] == "high"
     assert second.post("/api/tasks", json={"title": "next"}).json()["id"] > created["id"]
+
+
+# ---- Search -------------------------------------------------------------
+def test_search_matches_title_or_description_case_insensitively(client, make):
+    make(title="Buy Milk"); make(title="Call bank", description="ask about MILK loan"); make(title="Other")
+    assert sorted(titles(client, q="milk")) == ["Buy Milk", "Call bank"]
+
+
+def test_search_treats_wildcards_literally(client, make):
+    make(title="100% done"); make(title="plain"); make(title="a_b")
+    assert titles(client, q="%") == ["100% done"]
+    assert titles(client, q="_") == ["a_b"]
+
+
+def test_search_combines_with_filter_and_sort(client, make):
+    make(title="milk a", status="done", priority="low"); make(title="milk b", status="done", priority="high")
+    make(title="milk c")
+    assert titles(client, q="milk", status="done", sortBy="priority") == ["milk b", "milk a"]
+
+
+def test_blank_search_returns_everything_and_too_long_is_400(client, make):
+    make(title="a"); make(title="b")
+    assert len(titles(client, q="   ")) == 2
+    assert client.get("/api/tasks", params={"q": "x" * 101}).status_code == 400

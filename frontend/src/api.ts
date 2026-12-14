@@ -29,6 +29,7 @@ export interface ListParams {
   status?: Status;
   sortBy?: "dueDate" | "priority";
   order?: "asc" | "desc";
+  q?: string;
 }
 
 export const api = {

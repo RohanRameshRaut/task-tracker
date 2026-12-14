@@ -61,11 +61,19 @@ class TaskRepository:
             return dict(row) if row else None
 
     def list_tasks(self, status: Optional[str] = None, sort_by: Optional[str] = None,
-                   direction: str = "asc") -> list[dict[str, Any]]:
-        sql, params = "SELECT * FROM tasks", []
+                   direction: str = "asc", search: Optional[str] = None) -> list[dict[str, Any]]:
+        sql, params, where = "SELECT * FROM tasks", [], []
         if status:
-            sql += " WHERE status = ?"
+            where.append("status = ?")
             params.append(status)
+        if search:
+            # Case-insensitive substring match on title or description.
+            # Escape LIKE wildcards so a typed "%" or "_" is matched literally.
+            escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            where.append("(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
+            params += [f"%{escaped}%", f"%{escaped}%"]
+        if where:
+            sql += " WHERE " + " AND ".join(where)
         d = "DESC" if direction == "desc" else "ASC"  # whitelisted, never user text
         if sort_by == "dueDate":
             # "due_date IS NULL" sorts tasks without a date last in BOTH directions.

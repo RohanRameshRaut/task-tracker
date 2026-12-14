@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type ListParams } from "./api";
 import { TaskCard } from "./components/TaskCard";
 import { TaskForm } from "./components/TaskForm";
@@ -18,21 +18,38 @@ export default function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<Status | "all">("all");
   const [sort, setSort] = useState("newest");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState(""); // debounced copy of `search`, sent to the API
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
 
+  // Wait 300 ms after the last keystroke so we don't call the API on every character.
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const latest = useRef(0); // ignore slow responses that arrive after a newer request
+
   const load = useCallback(async () => {
+    const id = ++latest.current;
     try {
-      const data = await api.list({ status: filter === "all" ? undefined : filter, ...SORTS[sort].params });
+      const data = await api.list({
+        status: filter === "all" ? undefined : filter,
+        q: query || undefined,
+        ...SORTS[sort].params,
+      });
+      if (id !== latest.current) return;
       setTasks(data);
       setError(null);
     } catch (e) {
+      if (id !== latest.current) return;
       setError(e instanceof ApiError ? e.message : "Couldn't load tasks.");
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
-  }, [filter, sort]);
+  }, [filter, sort, query]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -59,6 +76,16 @@ export default function App() {
         <button className="btn" onClick={() => setEditing({ task: null })}>New task</button>
       </header>
 
+      <input
+        type="search"
+        className="search"
+        placeholder="Search title or description…"
+        aria-label="Search tasks"
+        maxLength={100}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+
       <div className="toolbar">
         <div className="filters" role="group" aria-label="Filter by status">
           {(["all", "todo", "in_progress", "done"] as const).map((f) => (
@@ -81,7 +108,11 @@ export default function App() {
         <p className="empty">Loading tasks…</p>
       ) : tasks.length === 0 ? (
         <p className="empty">
-          {filter === "all" ? "No tasks yet. Add your first one." : `Nothing marked "${STATUS_LABEL[filter]}".`}
+          {query
+            ? `No tasks match "${query}".`
+            : filter === "all"
+              ? "No tasks yet. Add your first one."
+              : `Nothing marked "${STATUS_LABEL[filter]}".`}
         </p>
       ) : (
         <ul className="list">
