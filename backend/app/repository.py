@@ -77,7 +77,7 @@ class TaskRepository:
     def get_user_by_email(self,email):
         with self._conn() as c:
             row=c.execute("SELECT * FROM users WHERE email=? COLLATE NOCASE",(email,)).fetchone()
-            return _task(row) if row else None
+            return dict(row) if row else None
 
     def get_user(self,user_id):
         with self._conn() as c:
@@ -94,7 +94,7 @@ class TaskRepository:
     def get(self,task_id,user_id):
         with self._conn() as c:
             row=c.execute("SELECT * FROM tasks WHERE id=? AND user_id=?",(task_id,user_id)).fetchone()
-            return dict(row) if row else None
+            return _task(row) if row else None
 
     def list_tasks(self,user_id,status=None,sort_by=None,direction="asc",search=None,limit=50,offset=0):
         where=["user_id=?"]; params=[user_id]
