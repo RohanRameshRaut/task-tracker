@@ -20,6 +20,6 @@ export function describeDue(due: string, status: Status): { label: string; tone:
   if (days < 0) return { label: `Overdue by ${-days} ${-days === 1 ? "day" : "days"}`, tone: "overdue" };
   if (days === 0) return { label: "Due today", tone: "soon" };
   if (days === 1) return { label: "Due tomorrow", tone: "soon" };
-  if (days <= 3) return { label: `Due in ${days} days`, tone: "soon" };
+  if (days <= 3) return { label: `${days} days remaining`, tone: "soon" };
   return { label: `Due ${date}`, tone: "later" };
 }

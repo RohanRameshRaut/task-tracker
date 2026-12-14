@@ -12,6 +12,8 @@ def _elapsed_ms(start: float) -> float:
 @pytest.mark.slow
 def test_10000_tasks_list_filter_sort_and_search(db_path):
     client = TestClient(create_app(db_path))
+    auth = client.post("/api/auth/register", json={"email":"scale@example.com","password":"correct-horse-battery123"}).json()
+    client.headers.update({"Authorization":"Bearer "+auth["accessToken"]})
 
     statuses = ["todo", "in_progress", "done"]
     priorities = ["low", "medium", "high"]
@@ -39,27 +41,27 @@ def test_10000_tasks_list_filter_sort_and_search(db_path):
     all_resp = client.get("/api/tasks")
     all_ms = _elapsed_ms(t1)
     assert all_resp.status_code == 200
-    assert len(all_resp.json()) == 10_000
+    assert all_resp.json()["total"] == 10_000 and len(all_resp.json()["items"]) == 50
 
     # 3. Filtered read by status
     t2 = time.perf_counter()
     status_resp = client.get("/api/tasks", params={"status": "done"})
     status_ms = _elapsed_ms(t2)
     assert status_resp.status_code == 200
-    assert len(status_resp.json()) > 0
+    assert status_resp.json()["total"] > 0
 
     # 4. Sorted reads (priority and dueDate)
     t3 = time.perf_counter()
     prio_resp = client.get("/api/tasks", params={"sortBy": "priority", "order": "desc"})
     prio_ms = _elapsed_ms(t3)
     assert prio_resp.status_code == 200
-    assert len(prio_resp.json()) == 10_000
+    assert prio_resp.json()["total"] == 10_000 and len(prio_resp.json()["items"]) == 50
 
     t4 = time.perf_counter()
     due_resp = client.get("/api/tasks", params={"sortBy": "dueDate", "order": "asc"})
     due_ms = _elapsed_ms(t4)
     assert due_resp.status_code == 200
-    assert len(due_resp.json()) == 10_000
+    assert due_resp.json()["total"] == 10_000 and len(due_resp.json()["items"]) == 50
 
     # 5. Search query (q) combined with filter and sort
     t5 = time.perf_counter()
