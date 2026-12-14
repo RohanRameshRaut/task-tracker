@@ -14,3 +14,7 @@
 @media(max-width:390px){.app-header h1{font-size:1.8rem}.header-actions .btn{padding:9px 11px;font-size:.8rem}.page-number{display:none}}
 @media(min-width:900px){.card{grid-template-columns:1fr auto;align-items:center;gap:20px}.card-actions{flex-direction:column;align-items:flex-end}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+/* Due-date reminder is kept in its own full-width footer at the bottom of each task card. */
+.card-footer{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:2px;padding-top:10px;border-top:1px solid #edf1ee;color:#8a978e}
+.due-icon{font-size:1rem;line-height:1;color:#829087}
+.card-footer .due{margin:0}
