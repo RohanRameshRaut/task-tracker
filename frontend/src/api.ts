@@ -1,5 +1,7 @@
 import type { Status, Task, TaskInput } from "./types";
 
+const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+
 export class ApiError extends Error {
   constructor(message: string, public details: { field: string; message: string }[] = []) {
     super(message);
@@ -9,7 +11,7 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${API_BASE}/api${path}`, {
       ...init,
       headers: { "Content-Type": "application/json", ...init?.headers },
     });
