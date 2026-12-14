@@ -33,3 +33,12 @@ def test_duplicate_email_rejected(db_path):
     client=TestClient(create_app(db_path)); register(client,"same@example.com")
     response=client.post("/api/auth/register",json={"email":"SAME@example.com","password":"correct-horse-battery"})
     assert response.status_code==409
+
+def test_registration_validates_email_and_password(db_path):
+    client=TestClient(create_app(db_path))
+    invalid_email=client.post("/api/auth/register",json={"email":"not-an-email","password":"validpass123"})
+    short_password=client.post("/api/auth/register",json={"email":"valid@example.com","password":"short"})
+    no_number=client.post("/api/auth/register",json={"email":"valid@example.com","password":"onlyletters"})
+    assert invalid_email.status_code==422
+    assert short_password.status_code==422
+    assert no_number.status_code==422
