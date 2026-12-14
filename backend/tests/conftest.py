@@ -9,7 +9,7 @@ def db_path(tmp_path):
 @pytest.fixture
 def client(db_path):
     client=TestClient(create_app(db_path))
-    response=client.post("/api/auth/register",json={"email":"test@example.com","password":"correct-horse-battery"})
+    response=client.post("/api/auth/register",json={"email":"test@example.com","password":"correct-horse-battery123"})
     assert response.status_code==201,response.text
     client.headers.update({"Authorization":"Bearer "+response.json()["accessToken"]})
     return client
