@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 
 def register(client,email):
-    response=client.post("/api/auth/register",json={"email":email,"password":"correct-horse-battery"})
+    response=client.post("/api/auth/register",json={"email":email,"password":"correct-horse-battery123"})
     assert response.status_code==201
     client.headers.update({"Authorization":"Bearer "+response.json()["accessToken"]})
 
@@ -31,7 +31,7 @@ def test_pagination_returns_stable_pages_and_total(client,make):
 
 def test_duplicate_email_rejected(db_path):
     client=TestClient(create_app(db_path)); register(client,"same@example.com")
-    response=client.post("/api/auth/register",json={"email":"SAME@example.com","password":"correct-horse-battery"})
+    response=client.post("/api/auth/register",json={"email":"SAME@example.com","password":"correct-horse-battery123"})
     assert response.status_code==409
 
 def test_registration_validates_email_and_password(db_path):
