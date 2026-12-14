@@ -12,7 +12,7 @@ def _elapsed_ms(start: float) -> float:
 @pytest.mark.slow
 def test_10000_tasks_list_filter_sort_and_search(db_path):
     client = TestClient(create_app(db_path))
-    auth = client.post("/api/auth/register", json={"email":"scale@example.com","password":"correct-horse-battery"}).json()
+    auth = client.post("/api/auth/register", json={"email":"scale@example.com","password":"correct-horse-battery123"}).json()
     client.headers.update({"Authorization":"Bearer "+auth["accessToken"]})
 
     statuses = ["todo", "in_progress", "done"]
