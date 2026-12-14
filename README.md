@@ -226,11 +226,9 @@ Errors that are not body validation (400, 404, 500) have no `details`, for examp
 
 ## Assumptions & Limitations
 
-* **Single Shared Workspace (No Auth):** Assumes a single-user or trusted local team context without sign-up/login or per-user task isolation.
-* **SQLite Concurrency & Scale:** SQLite provides zero-configuration persistence across restarts, but heavy concurrent write traffic or tens of thousands of rows would require migrating to PostgreSQL with indexing and pagination.
-* **Local Development Focus:** Configured to run locally via `./start.sh` / `start.bat` rather than containerized or cloud-hosted production deployment.
-* **No Frontend Tests:** Automated tests cover the backend API only.
-
+- The current application uses SQLite and is designed for a single backend instance with persistent storage.
+- Account registration is available, but public production use still needs email verification, password reset, rate limiting, abuse monitoring and a cookie-based session option.
+- Backend and frontend tests run separately; browser-level end-to-end coverage is not yet included.
 
 ## Version 2: Authentication, Pagination & Deployment
 
