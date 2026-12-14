@@ -128,13 +128,13 @@ def test_filter_and_sort_combine(client, make):
 # ---- Persistence --------------------------------------------------------
 def test_data_survives_app_restart(db_path):
     first = TestClient(create_app(db_path))
-    auth = first.post("/api/auth/register", json={"email":"persist@example.com","password":"correct-horse-battery"}).json()
+    auth = first.post("/api/auth/register", json={"email":"persist@example.com","password":"correct-horse-battery123"}).json()
     first.headers.update({"Authorization":"Bearer "+auth["accessToken"]})
     created = first.post("/api/tasks", json={"title": "persist me", "priority": "high"}).json()
     first.patch(f"/api/tasks/{created['id']}", json={"status": "done"})
 
     second = TestClient(create_app(db_path))
-    login = second.post("/api/auth/login", json={"email":"persist@example.com","password":"correct-horse-battery"}).json()
+    login = second.post("/api/auth/login", json={"email":"persist@example.com","password":"correct-horse-battery123"}).json()
     second.headers.update({"Authorization":"Bearer "+login["accessToken"]})
     got = second.get(f"/api/tasks/{created['id']}").json()
     assert got["title"] == "persist me" and got["status"] == "done" and got["priority"] == "high"
