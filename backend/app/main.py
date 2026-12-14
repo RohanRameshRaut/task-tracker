@@ -64,7 +64,7 @@ def create_app(db_path: Optional[str] = None) -> FastAPI:
     def register(payload: dict):
         email=payload.get("email","")
         password=payload.get("password","")
-        if not isinstance(email,str) or len(email)>254 or not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}",email.strip()):
+        if not isinstance(email,str) or len(email)>254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}",email.strip()):
             raise HTTPException(422,"A valid email address is required")
         if not isinstance(password,str) or len(password)<8 or len(password)>128 or not re.search(r"[A-Za-z]",password) or not re.search(r"[0-9]",password):
             raise HTTPException(422,"Password must be 8 to 128 characters and contain at least one letter and one number")
