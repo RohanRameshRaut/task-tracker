@@ -27,6 +27,11 @@ UPDATABLE = {"title", "description", "status", "priority", "due_date"}
 def _now():
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
+def _task(row):
+    data = dict(row)
+    data.pop("user_id", None)
+    return data
+
 class TaskRepository:
     def __init__(self, db_path): self.db_path = db_path
 
@@ -72,7 +77,7 @@ class TaskRepository:
     def get_user_by_email(self,email):
         with self._conn() as c:
             row=c.execute("SELECT * FROM users WHERE email=? COLLATE NOCASE",(email,)).fetchone()
-            return dict(row) if row else None
+            return _task(row) if row else None
 
     def get_user(self,user_id):
         with self._conn() as c:
@@ -84,7 +89,7 @@ class TaskRepository:
         with self._conn() as c:
             cur=c.execute("INSERT INTO tasks(user_id,title,description,status,priority,due_date,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
                 (user_id,data["title"],data["description"],data["status"],data["priority"],data["due_date"],now,now))
-            return dict(c.execute("SELECT * FROM tasks WHERE id=? AND user_id=?",(cur.lastrowid,user_id)).fetchone())
+            return _task(c.execute("SELECT * FROM tasks WHERE id=? AND user_id=?",(cur.lastrowid,user_id)).fetchone())
 
     def get(self,task_id,user_id):
         with self._conn() as c:
@@ -106,7 +111,7 @@ class TaskRepository:
         with self._conn() as c:
             total=c.execute("SELECT COUNT(*) FROM tasks"+clause,params).fetchone()[0]
             rows=c.execute("SELECT * FROM tasks"+clause+order+" LIMIT ? OFFSET ?",(*params,limit,offset)).fetchall()
-            return {"items":[dict(x) for x in rows],"total":total,"limit":limit,"offset":offset}
+            return {"items":[_task(x) for x in rows],"total":total,"limit":limit,"offset":offset}
 
     def update(self,task_id,user_id,changes):
         changes={k:v for k,v in changes.items() if k in UPDATABLE}
@@ -115,7 +120,7 @@ class TaskRepository:
             cur=c.execute("UPDATE tasks SET "+", ".join(f"{k}=?" for k in changes)+",updated_at=? WHERE id=? AND user_id=?",
                 (*changes.values(),_now(),task_id,user_id))
             if not cur.rowcount: return None
-            return dict(c.execute("SELECT * FROM tasks WHERE id=? AND user_id=?",(task_id,user_id)).fetchone())
+            return _task(c.execute("SELECT * FROM tasks WHERE id=? AND user_id=?",(task_id,user_id)).fetchone())
 
     def delete(self,task_id,user_id):
         with self._conn() as c:
