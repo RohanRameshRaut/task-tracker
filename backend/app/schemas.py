@@ -92,6 +92,8 @@ class TaskUpdate(_TaskRules):
 
 
 class TaskOut(CamelModel):
+    # Internal ownership metadata is never serialized to API clients.
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
     id: int
     title: str
     description: Optional[str]
