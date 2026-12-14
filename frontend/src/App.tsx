@@ -13,6 +13,7 @@ export default function App(){
  const [token,setToken]=useState<string|null>(()=>sessionStorage.getItem("task_token"));
  const [user,setUser]=useState<{id:number;email:string}|null>(null);
  const [tasks,setTasks]=useState<Task[]>([]);
+ const [filteredTotal,setFilteredTotal]=useState(0);
  const [stats,setStats]=useState<TaskStats>(EMPTY_STATS);
  const [offset,setOffset]=useState(0);
  const [filter,setFilter]=useState<Status|"all">("all");
@@ -37,7 +38,7 @@ export default function App(){
   try{
    const data=await api.list({status:filter==="all"?undefined:filter,q:query||undefined,...SORTS[sort].params,limit:PAGE_SIZE,offset});
    if(requestId!==latest.current)return;
-   setTasks(data.items);setError(null);
+   setTasks(data.items);setFilteredTotal(data.total);setError(null);
    if(data.items.length===0&&data.total>0&&offset>=data.total)setOffset(Math.max(0,Math.floor((data.total-1)/PAGE_SIZE)*PAGE_SIZE));
   }catch(err){if(requestId!==latest.current)return;setError(err instanceof ApiError?err.message:"Couldn't load tasks.");}
   finally{if(requestId===latest.current)setLoading(false);}
@@ -82,7 +83,7 @@ export default function App(){
    <div className="toolbar"><div className="filters" role="group" aria-label="Filter by status">{(["all","todo","in_progress","done"] as const).map(status=><button key={status} type="button" className="chip" aria-pressed={filter===status} onClick={()=>{setOffset(0);setFilter(status);}}>{status==="all"?"All tasks":STATUS_LABEL[status]}</button>)}</div><label className="sort">Sort by<select value={sort} onChange={e=>{setOffset(0);setSort(e.target.value);}}>{Object.entries(SORTS).map(([key,value])=><option key={key} value={key}>{value.label}</option>)}</select></label></div>
    {error&&<p className="banner" role="alert">{error}</p>}
    {loading||searchPending?<p className="empty">Loading tasks…</p>:tasks.length===0?<p className="empty">{query?'No tasks match "'+query+'".':filter==="all"?"No tasks yet. Add your first one.":'Nothing marked "'+STATUS_LABEL[filter]+'".'}</p>:<ul className="list">{tasks.map(task=><TaskCard key={task.id} task={task} onStatus={(item,status)=>run(()=>api.update(item.id,{status}))} onEdit={item=>setEditing({task:item})} onDelete={item=>window.confirm('Delete "'+item.title+'"?')&&run(()=>api.remove(item.id))}/>)}</ul>}
-   <nav className="pagination" aria-label="Task pages"><span className="page-summary">{pageStart}–{pageEnd} of {filter==="all"&&!query?stats.total:"matching tasks"}</span><div className="page-actions"><button type="button" className="btn btn-quiet" disabled={offset===0||loading||searchPending} onClick={()=>setOffset(current=>Math.max(0,current-PAGE_SIZE))}>← Previous</button><span className="page-number">Page {Math.floor(offset/PAGE_SIZE)+1}</span><button type="button" className="btn btn-quiet" disabled={loading||searchPending||tasks.length<PAGE_SIZE} onClick={()=>setOffset(current=>current+PAGE_SIZE)}>Next →</button></div></nav>
+   <nav className="pagination" aria-label="Task pages"><span className="page-summary">{pageStart}–{pageEnd} of {filteredTotal}</span><div className="page-actions"><button type="button" className="btn btn-quiet" disabled={offset===0||loading||searchPending} onClick={()=>setOffset(current=>Math.max(0,current-PAGE_SIZE))}>← Previous</button><span className="page-number">Page {Math.floor(offset/PAGE_SIZE)+1}</span><button type="button" className="btn btn-quiet" disabled={loading||searchPending||offset+tasks.length>=filteredTotal} onClick={()=>setOffset(current=>current+PAGE_SIZE)}>Next →</button></div></nav>
   </section>
   {editing&&<TaskForm task={editing.task} onSave={save} onClose={()=>setEditing(null)}/>}
  </main>;
