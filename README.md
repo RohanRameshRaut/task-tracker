@@ -231,13 +231,69 @@ Errors that are not body validation (400, 404, 500) have no `details`, for examp
 * **Local Development Focus:** Configured to run locally via `./start.sh` / `start.bat` rather than containerized or cloud-hosted production deployment.
 * **No Frontend Tests:** Automated tests cover the backend API only.
 
-## Future Improvements & Bonus Tasks
 
-* **With More Time:**
-  * Add text search across task titles and descriptions.
-  * Add pagination (`limit`/`offset` or cursor-based) and database indexes for large task lists (10,000+ tasks).
-  * Add user authentication and per-user data scoping.
-  * Add automated frontend component and end-to-end tests (Vitest / Playwright).
-  * Add optimistic UI updates for status changes.
-* **Bonus Tasks Attempted:**
-  * **One-command setup:** Implemented cross-platform `./start.sh` and `start.bat` launchers to automate runtime detection/installation, `.venv` and `node_modules` setup, and server startup.
+## Version 2: Authentication, Pagination & Deployment
+
+The `improve/security-pagination-tests-deploy` branch adds:
+
+- **Accounts:** email/password registration and login. Passwords are salted and hashed with PBKDF2-HMAC-SHA256; API access uses signed, expiring bearer tokens.
+- **Per-user task isolation:** every task query, update and delete is scoped by the authenticated user's ID. A user cannot access another user's task by guessing its ID.
+- **Legacy data migration:** tasks created by the previous unauthenticated version are preserved and transferred to the first account registered after the upgrade.
+- **Pagination:** `GET /api/tasks?limit=25&offset=0` returns `items`, `total`, `limit`, and `offset`. The maximum page size is 100.
+- **Indexes:** composite indexes support user-scoped newest-first lists and status/date filtering.
+- **Frontend tests:** Vitest tests the due-date labels. Backend tests cover authentication, task ownership and pagination.
+- **Deployment:** Docker Compose builds a FastAPI service and an Nginx-served React frontend. SQLite data persists in a named Docker volume.
+
+### Run version 2 locally
+
+Backend:
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Frontend (another terminal):
+```bash
+cd frontend
+npm install
+npm run dev
+npm test
+```
+
+The UI starts at `http://localhost:5173`. Register an account to begin. API docs remain at `http://127.0.0.1:8000/docs`.
+
+### Run with Docker
+
+```bash
+cp .env.example .env
+# Replace TASK_SECRET_KEY with a long random secret before deployment.
+docker compose up --build -d
+```
+
+Open `http://localhost:8080`. Keep the `.env` file private and configure HTTPS at your reverse proxy before exposing the service publicly.
+
+### Tests
+
+```bash
+cd backend
+.venv/bin/python -m pytest
+.venv/bin/python -m pytest -m slow -s
+```
+
+```bash
+cd frontend
+npm install
+npm test
+npm run build
+```
+
+### Security and deployment notes
+
+- The frontend keeps the access token in `sessionStorage`, so it is cleared when the browser tab session ends. As with any browser-stored bearer token, an XSS vulnerability could expose it; add a strict Content Security Policy and consider an HttpOnly, Secure, SameSite cookie-based session for a public production deployment.
+- Registration is open. Add email verification, password reset, rate limiting, abuse monitoring and account deletion before operating a public service.
+- Set a unique `TASK_SECRET_KEY` and correct `CORS_ORIGINS`; never deploy with the development fallback secret.
+- **Database support:** this branch is production-containerized with persistent SQLite, but does not yet include a PostgreSQL driver/adapter or Alembic migrations. PostgreSQL migration remains a follow-up before multi-instance/high-write deployment. Do not set a PostgreSQL `DATABASE_URL`; the current backend deliberately rejects it rather than silently misbehaving.
+- The 10,000-task test remains an opt-in integration benchmark. Run it with `pytest -m slow -s`; timings depend on hardware and are not treated as universal performance guarantees.
