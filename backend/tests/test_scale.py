@@ -41,7 +41,7 @@ def test_10000_tasks_list_filter_sort_and_search(db_path):
     all_resp = client.get("/api/tasks")
     all_ms = _elapsed_ms(t1)
     assert all_resp.status_code == 200
-    assert len(all_resp.json()) == 10_000
+    assert all_resp.json()["total"] == 10_000 and len(all_resp.json()["items"]) == 50
 
     # 3. Filtered read by status
     t2 = time.perf_counter()
@@ -55,13 +55,13 @@ def test_10000_tasks_list_filter_sort_and_search(db_path):
     prio_resp = client.get("/api/tasks", params={"sortBy": "priority", "order": "desc"})
     prio_ms = _elapsed_ms(t3)
     assert prio_resp.status_code == 200
-    assert len(prio_resp.json()) == 10_000
+    assert prio_resp.json()["total"] == 10_000 and len(prio_resp.json()["items"]) == 50
 
     t4 = time.perf_counter()
     due_resp = client.get("/api/tasks", params={"sortBy": "dueDate", "order": "asc"})
     due_ms = _elapsed_ms(t4)
     assert due_resp.status_code == 200
-    assert len(due_resp.json()) == 10_000
+    assert due_resp.json()["total"] == 10_000 and len(due_resp.json()["items"]) == 50
 
     # 5. Search query (q) combined with filter and sort
     t5 = time.perf_counter()
