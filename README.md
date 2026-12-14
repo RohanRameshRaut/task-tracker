@@ -76,13 +76,13 @@ frontend/src/components/    TaskCard (quick status switcher, due badges), TaskFo
 
 | Method | Endpoint | Description | Status Codes |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/tasks?status=&sortBy=&order=` | List tasks with optional filtering (`status`: `todo`, `in_progress`, `done`) and sorting (`sortBy`: `dueDate`, `priority`; `order`: `asc`, `desc`) | `200`, `400` |
+| `GET` | `/api/tasks?status=&sortBy=&order=&limit=50&offset=0` | Authenticated, paginated task list with optional filtering and sorting; returns `items`, `total`, `limit`, `offset` | `200`, `400`, `401`, `422` |
 | `POST` | `/api/tasks` | Create a new task | `201`, `422` |
 | `GET` | `/api/tasks/{id}` | Retrieve a single task by ID | `200`, `404` |
 | `PATCH` | `/api/tasks/{id}` | Partially update a task (`null` clears optional `description` or `dueDate`) | `200`, `400`, `404`, `422` |
 | `DELETE` | `/api/tasks/{id}` | Delete a task by ID | `204`, `404` |
 
-Without `order`, `dueDate` sorts soonest first and `priority` sorts highest first. Without `sortBy`, tasks are returned newest first.
+Without `order`, `dueDate` sorts soonest first and `priority` sorts highest first. Without `sortBy`, tasks are returned newest first. `limit` defaults to 50 and is capped at 100; `offset` defaults to 0.
 
 ### Task Fields
 
