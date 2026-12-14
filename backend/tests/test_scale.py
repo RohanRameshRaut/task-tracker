@@ -48,7 +48,7 @@ def test_10000_tasks_list_filter_sort_and_search(db_path):
     status_resp = client.get("/api/tasks", params={"status": "done"})
     status_ms = _elapsed_ms(t2)
     assert status_resp.status_code == 200
-    assert len(status_resp.json()) > 0
+    assert status_resp.json()["total"] > 0
 
     # 4. Sorted reads (priority and dueDate)
     t3 = time.perf_counter()
