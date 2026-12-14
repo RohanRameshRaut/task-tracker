@@ -20,9 +20,6 @@ CREATE TABLE IF NOT EXISTS tasks (
  priority TEXT NOT NULL DEFAULT 'medium' CHECK(priority IN ('low','medium','high')),
  due_date TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_tasks_user_created ON tasks(user_id, created_at DESC, id DESC);
-CREATE INDEX IF NOT EXISTS idx_tasks_user_status ON tasks(user_id, status, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_tasks_user_due ON tasks(user_id, due_date);
 """
 PRIORITY_RANK = "CASE priority WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END"
 UPDATABLE = {"title", "description", "status", "priority", "due_date"}
@@ -53,6 +50,10 @@ class TaskRepository:
                           ("legacy@local.invalid","disabled",_now()))
                 uid = c.execute("SELECT id FROM users WHERE email='legacy@local.invalid'").fetchone()[0]
                 c.execute("UPDATE tasks SET user_id=? WHERE user_id IS NULL",(uid,))
+                c.execute("CREATE INDEX IF NOT EXISTS idx_tasks_user_created ON tasks(user_id,created_at DESC,id DESC)")
+                c.execute("CREATE INDEX IF NOT EXISTS idx_tasks_user_status ON tasks(user_id,status,created_at DESC)")
+                c.execute("CREATE INDEX IF NOT EXISTS idx_tasks_user_due ON tasks(user_id,due_date)")
+            else:
                 c.execute("CREATE INDEX IF NOT EXISTS idx_tasks_user_created ON tasks(user_id,created_at DESC,id DESC)")
                 c.execute("CREATE INDEX IF NOT EXISTS idx_tasks_user_status ON tasks(user_id,status,created_at DESC)")
                 c.execute("CREATE INDEX IF NOT EXISTS idx_tasks_user_due ON tasks(user_id,due_date)")
