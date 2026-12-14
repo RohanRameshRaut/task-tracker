@@ -18,7 +18,7 @@ def test_create_applies_defaults_and_server_fields(client):
 def test_get_single_and_list(client, make):
     a, b = make(title="a"), make(title="b")
     assert client.get(f"/api/tasks/{a['id']}").json()["title"] == "a"
-    assert {t["id"] for t in client.get("/api/tasks").json()} == {a["id"], b["id"]}
+    assert {t["id"] for t in client.get("/api/tasks").json()["items"]} == {a["id"], b["id"]}
 
 
 def test_patch_updates_fields_and_timestamp(client, make):
@@ -64,7 +64,7 @@ def test_create_rejects_invalid(client, body):
     r = client.post("/api/tasks", json=body)
     assert r.status_code == 422
     assert r.json()["error"]["code"] == "validation_error" and r.json()["error"]["details"]
-    assert client.get("/api/tasks").json() == []  # nothing saved
+    assert client.get("/api/tasks").json()["items"] == []  # nothing saved
 
 
 def test_boundaries_accepted(client):
@@ -87,7 +87,7 @@ def test_patch_empty_body_is_400(client, make):
 def test_filter_by_status(client, make):
     make(title="a"); make(title="b", status="done"); make(title="c", status="in_progress")
     r = client.get("/api/tasks", params={"status": "done"})
-    assert [t["title"] for t in r.json()] == ["b"]
+    assert [t["title"] for t in r.json()["items"]] == ["b"]
 
 
 @pytest.mark.parametrize("params", [{"status": "nope"}, {"sortBy": "title"}, {"order": "sideways"}])
@@ -97,7 +97,7 @@ def test_invalid_query_params_400(client, params):
 
 # ---- Sorting ------------------------------------------------------------
 def titles(client, **params):
-    return [t["title"] for t in client.get("/api/tasks", params=params).json()]
+    return [t["title"] for t in client.get("/api/tasks", params=params).json()["items"]]
 
 
 def test_sort_priority_uses_rank_not_alphabet(client, make):
