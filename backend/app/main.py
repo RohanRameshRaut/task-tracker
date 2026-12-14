@@ -94,7 +94,20 @@ def create_app(db_path: Optional[str] = None) -> FastAPI:
         if order is not None and order not in {"asc","desc"}: raise HTTPException(400,"order must be asc or desc")
         search=(q or "").strip() or None
         if search and len(search)>100: raise HTTPException(400,"q must be at most 100 characters")
-        return repository.list_tasks(user["id"],status,sortBy,order or ("desc" if sortBy=="priority" else "asc"),search,limit,offset)
+        page = repository.list_tasks(
+            user["id"],
+            status,
+            sortBy,
+            order or ("desc" if sortBy == "priority" else "asc"),
+            search,
+            limit,
+            offset,
+        )
+        page["items"] = [
+            TaskOut.model_validate(task).model_dump(mode="json", by_alias=True)
+            for task in page["items"]
+        ]
+        return page
 
     @app.post("/api/tasks",response_model=TaskOut,status_code=201)
     def create_task(payload: TaskCreate,user=Depends(current_user)):
