@@ -61,7 +61,13 @@ class TaskRepository:
     def create_user(self,email,password_hash):
         with self._conn() as c:
             cur=c.execute("INSERT INTO users(email,password_hash,created_at) VALUES(?,?,?)",(email.lower(),password_hash,_now()))
-            return dict(c.execute("SELECT id,email FROM users WHERE id=?",(cur.lastrowid,)).fetchone())
+            new_id=cur.lastrowid
+            # Transfer pre-authentication tasks to the first real account, then remove the disabled owner.
+            legacy=c.execute("SELECT id FROM users WHERE email='legacy@local.invalid'").fetchone()
+            if legacy:
+                c.execute("UPDATE tasks SET user_id=? WHERE user_id=?",(new_id,legacy["id"]))
+                c.execute("DELETE FROM users WHERE id=?",(legacy["id"],))
+            return dict(c.execute("SELECT id,email FROM users WHERE id=?",(new_id,)).fetchone())
 
     def get_user_by_email(self,email):
         with self._conn() as c:
